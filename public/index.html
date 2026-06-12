@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FAA Proxy — API Gateway</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:       #04060d;
+      --surface:  #080c18;
+      --border:   #141c2e;
+      --border2:  #1e2a42;
+      --text:     #c8d6f0;
+      --muted:    #4a5878;
+      --accent:   #3d7fff;
+      --glow:     #3d7fff33;
+      --green:    #22d3a0;
+      --amber:    #f59e2b;
+      --red:      #f0516a;
+      --display:  'Syne', sans-serif;
+      --body:     'Space Grotesk', sans-serif;
+      --mono:     'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--body);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    /* ── GRID BACKGROUND ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── AURORA BLOB ── */
+    .aurora {
+      position: fixed;
+      top: -20vh; left: 50%;
+      transform: translateX(-50%);
+      width: 900px; height: 500px;
+      background: radial-gradient(ellipse, #1a3a8044 0%, transparent 70%),
+                  radial-gradient(ellipse at 30% 60%, #0d5f4422 0%, transparent 60%);
+      filter: blur(60px);
+      pointer-events: none;
+      z-index: 0;
+      animation: aurora-drift 12s ease-in-out infinite alternate;
+    }
+
+    @keyframes aurora-drift {
+      from { transform: translateX(-50%) scale(1); opacity: .6; }
+      to   { transform: translateX(-48%) scale(1.08); opacity: 1; }
+    }
+
+    /* ── LAYOUT ── */
+    .wrap {
+      position: relative; z-index: 1;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    /* ── NAVBAR ── */
+    nav {
+      position: relative; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 0 28px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 72px;
+    }
+
+    .nav-brand {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none;
+    }
+
+    .nav-logo {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, var(--accent), #22d3a0);
+      border-radius: 8px;
+      display: grid; place-items: center;
+      font-family: var(--mono);
+      font-size: 13px; font-weight: 600;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .nav-name {
+      font-family: var(--display);
+      font-size: 16px; font-weight: 700;
+      color: #fff;
+      letter-spacing: -.3px;
+    }
+
+    .nav-badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--accent);
+      background: #3d7fff18;
+      border: 1px solid #3d7fff44;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: .05em;
+    }
+
+    /* ── HERO ── */
+    .hero { margin-bottom: 64px; }
+
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--mono);
+      font-size: 11px; letter-spacing: .12em;
+      color: var(--accent);
+      background: #3d7fff14;
+      border: 1px solid #3d7fff33;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 24px;
+    }
+
+    .hero-eyebrow::before {
+      content: '';
+      width: 6px; height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: .4; transform: scale(.7); }
+    }
+
+    .hero h1 {
+      font-family: var(--display);
+      font-size: clamp(42px, 7vw, 68px);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -2px;
+      color: #fff;
+      margin-bottom: 20px;
+    }
+
+    .hero h1 .accent-word {
+      background: linear-gradient(120deg, var(--accent) 20%, var(--green) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      font-size: 17px;
+      color: #7a90b8;
+      max-width: 540px;
+      line-height: 1.7;
+      margin-bottom: 36px;
+    }
+
+    .hero-meta {
+      display: flex; align-items: center; gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .meta-pill {
+      display: flex; align-items: center; gap: 6px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .meta-pill .dot {
+      width: 5px; height: 5px; border-radius: 50%;
+    }
+
+    /* ── SECTION LABEL ── */
+    .sec-label {
+      font-family: var(--mono);
+      font-size: 10px; letter-spacing: .15em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ── ENDPOINT CARD ── */
+    .endpoint-block { margin-bottom: 48px; }
+
+    .endpoint-row {
+      display: flex; align-items: stretch;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--surface);
+      transition: border-color .2s, box-shadow .2s;
+      margin-bottom: 12px;
+    }
+
+    .endpoint-row:hover {
+      border-color: var(--border2);
+      box-shadow: 0 0 0 1px var(--border2), 0 8px 32px #00000040;
+    }
+
+    .method-tag {
+      font-family: var(--mono);
+      font-size: 10px; font-weight: 600; letter-spacing: .08em;
+      padding: 0 16px;
+      display: grid; place-items: center;
+      border-right: 1px solid var(--border);
+      min-width: 60px;
+      flex-shrink: 0;
+    }
+
+    .method-get  { color: var(--green);  background: #22d3a012; }
+    .method-post { color: var(--amber);  background: #f59e2b12; }
+
+    .endpoint-url {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: #c8d6f0;
+      padding: 14px 18px;
+      flex: 1;
+      display: flex; align-items: center;
+      word-break: break-all;
+    }
+
+    .endpoint-url .path-base { color: var(--muted); }
+    .endpoint-url .path-route { color: #c8d6f0; }
+    .endpoint-url .path-param { color: var(--accent); }
+
+    .copy-btn {
+      padding: 0 16px;
+      background: transparent;
+      border: none; border-left: 1px solid var(--border);
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 14px;
+      transition: color .15s, background .15s;
+      flex-shrink: 0;
+    }
+
+    .copy-btn:hover { color: var(--accent); background: var(--glow); }
+
+    /* ── EXAMPLE SECTION ── */
+    .example-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--surface);
+      margin-bottom: 48px;
+    }
+
+    .example-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: #06091300;
+    }
+
+    .example-title {
+      font-family: var(--mono);
+      font-size: 11px; letter-spacing: .08em;
+      color: var(--muted);
+    }
+
+    .example-lang {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: #3d7fff99;
+      background: #3d7fff0d;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .code-block {
+      padding: 20px 22px;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.8;
+      overflow-x: auto;
+    }
+
+    .c-comment  { color: #3a5070; }
+    .c-keyword  { color: #c792ea; }
+    .c-func     { color: #82aaff; }
+    .c-string   { color: #c3e88d; }
+    .c-prop     { color: #89ddff; }
+    .c-param    { color: var(--accent); }
+    .c-value    { color: var(--green); }
+
+    /* ── STATUS GRID ── */
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 48px;
+    }
+
+    .status-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      background: var(--surface);
+      transition: border-color .2s;
+    }
+
+    .status-card:hover { border-color: var(--border2); }
+
+    .sc-icon {
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+
+    .sc-code {
+      font-family: var(--mono);
+      font-size: 20px; font-weight: 600;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .sc-code.green { color: var(--green); }
+    .sc-code.amber { color: var(--amber); }
+    .sc-code.red   { color: var(--red); }
+
+    .sc-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding-top: 28px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px;
+    }
+
+    .footer-left {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .footer-left span { color: var(--accent); }
+
+    .footer-right {
+      display: flex; gap: 16px;
+    }
+
+    .footer-link {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      text-decoration: none;
+      letter-spacing: .04em;
+      transition: color .15s;
+    }
+
+    .footer-link:hover { color: var(--accent); }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed; bottom: 28px; right: 28px;
+      background: #0f1824;
+      border: 1px solid var(--green);
+      color: var(--green);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      opacity: 0; transform: translateY(8px);
+      transition: opacity .2s, transform .2s;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 520px) {
+      nav { margin-bottom: 48px; }
+      .hero h1 { letter-spacing: -1px; }
+      .hero-meta { flex-direction: column; align-items: flex-start; gap: 10px; }
+      footer { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="aurora"></div>
+<div class="toast" id="toast">✓ copied to clipboard</div>
+
+<div class="wrap">
+
+  <!-- NAV -->
+  <nav>
+    <a class="nav-brand" href="#">
+      <div class="nav-logo">FP</div>
+      <span class="nav-name">faa-proxy</span>
+    </a>
+    <span class="nav-badge">v1.0.0 · live</span>
+  </nav>
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-eyebrow">VERCEL EDGE PROXY</div>
+    <h1>Route any<br>API <span class="accent-word">instantly.</span></h1>
+    <p class="hero-sub">
+      Proxy ringan untuk <code style="font-family:var(--mono);font-size:14px;color:var(--accent)">api-faa.my.id</code> — forward semua endpoint dengan CORS penuh, tanpa setup tambahan.
+    </p>
+    <div class="hero-meta">
+      <span class="meta-pill"><span class="dot" style="background:var(--green)"></span>CORS Enabled</span>
+      <span class="meta-pill"><span class="dot" style="background:var(--accent)"></span>GET / POST / PUT / DELETE</span>
+      <span class="meta-pill"><span class="dot" style="background:var(--amber)"></span>Serverless · Zero Cold Start</span>
+    </div>
+  </header>
+
+  <!-- ENDPOINT FORMAT -->
+  <section class="endpoint-block">
+    <div class="sec-label">// endpoint format</div>
+
+    <div class="endpoint-row">
+      <div class="method-tag method-get">GET</div>
+      <div class="endpoint-url">
+        <span class="path-base">/</span><span class="path-route">api/proxy</span><span class="path-base">?</span><span class="path-param">path</span><span class="path-base">=</span><span class="path-route">/ENDPOINT</span><span class="path-base">&amp;</span><span class="path-param">param</span><span class="path-base">=</span><span class="path-route">value</span>
+      </div>
+      <button class="copy-btn" onclick="copyText('/api/proxy?path=/ENDPOINT&param=value', this)" title="Copy">⎘</button>
+    </div>
+
+    <div class="endpoint-row">
+      <div class="method-tag method-get">GET</div>
+      <div class="endpoint-url">
+        <span class="path-base">/</span><span class="path-route">api/proxy</span><span class="path-base">?</span><span class="path-param">path</span><span class="path-base">=/</span><span class="path-route">wa/send</span><span class="path-base">&amp;</span><span class="path-param">nomor</span><span class="path-base">=</span><span class="path-value" style="color:var(--green)">628xxx</span><span class="path-base">&amp;</span><span class="path-param">pesan</span><span class="path-base">=</span><span class="path-route">halo</span>
+      </div>
+      <button class="copy-btn" onclick="copyText('/api/proxy?path=/wa/send&nomor=628xxx&pesan=halo', this)" title="Copy">⎘</button>
+    </div>
+  </section>
+
+  <!-- CODE EXAMPLE -->
+  <section>
+    <div class="sec-label">// contoh penggunaan</div>
+    <div class="example-card">
+      <div class="example-header">
+        <span class="example-title">fetch example</span>
+        <span class="example-lang">javascript</span>
+      </div>
+      <div class="code-block">
+<span class="c-comment">// kirim pesan WhatsApp via proxy</span>
+<span class="c-keyword">const</span> <span class="c-prop">res</span> = <span class="c-keyword">await</span> <span class="c-func">fetch</span>(<span class="c-string">'/api/proxy?path=/wa/send'</span> +
+  <span class="c-string">'&amp;nomor=628123456789'</span> +
+  <span class="c-string">'&amp;pesan=Hello+from+proxy'</span>
+);
+
+<span class="c-keyword">const</span> <span class="c-prop">data</span> = <span class="c-keyword">await</span> <span class="c-prop">res</span>.<span class="c-func">json</span>();
+<span class="c-func">console</span>.<span class="c-func">log</span>(<span class="c-prop">data</span>); <span class="c-comment">// → { success: true, ... }</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATUS CODES -->
+  <section>
+    <div class="sec-label">// response codes</div>
+    <div class="status-grid">
+      <div class="status-card">
+        <div class="sc-code green">200</div>
+        <div class="sc-label">Request berhasil diforward</div>
+      </div>
+      <div class="status-card">
+        <div class="sc-code amber">400</div>
+        <div class="sc-label">Parameter <code style="font-family:var(--mono);font-size:11px">path</code> tidak ada</div>
+      </div>
+      <div class="status-card">
+        <div class="sc-code red">500</div>
+        <div class="sc-label">Gagal konek ke API tujuan</div>
+      </div>
+      <div class="status-card">
+        <div class="sc-code" style="color:#c8d6f0">204</div>
+        <div class="sc-label">OPTIONS preflight OK</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-left">
+      proxying → <span>api-faa.my.id</span>
+    </div>
+    <div class="footer-right">
+      <a class="footer-link" href="https://vercel.com" target="_blank">vercel ↗</a>
+      <a class="footer-link" href="https://api-faa.my.id" target="_blank">api-faa.my.id ↗</a>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+  function copyText(text, btn) {
+    navigator.clipboard.writeText(text).then(() => {
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    });
+  }
+</script>
+</body>
+</html>
